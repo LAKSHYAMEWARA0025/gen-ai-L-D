@@ -1,0 +1,27 @@
+{
+  "name": "gen-ai-l-and-d",
+  "version": "1.0.0",
+  "description": "AI Engineering L&D - weekly assignment solutions (Gemini SDK, LangChain, Tavily, custom tools, agents)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "a1": "node week-1/01-customer-support/index.js",
+    "a2": "node week-1/02-interview-evaluator/index.js",
+    "a3": "node week-1/03-career-research/index.js",
+    "a4": "node week-1/04-university-helpdesk/index.js",
+    "a5": "node week-1/05-expense-assistant/index.js",
+    "a6": "node week-1/06-shopping-advisor/index.js",
+    "test": "node --test"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@langchain/core": "^1.5.2",
+    "@langchain/google": "^0.2.18",
+    "@langchain/tavily": "^1.2.1",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "langchain": "^1.6.10",
+    "zod": "^4.6.7"
+  }
+}
