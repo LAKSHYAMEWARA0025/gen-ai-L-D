@@ -1,0 +1,83 @@
+### Week 3 requests. Start the API first: npm run api   (add TRACE_MODEL_INPUT=1 to .env to print model inputs)
+
+@api = http://localhost:4000/api
+
+############ 01 Memory tutor (Map) ############
+
+### Chat A, turn 1
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-a", "prompt": "My preferred language is JavaScript. I am a beginner learning closures. Explain with a small example." }
+
+### Chat B, turn 1
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-b", "prompt": "My preferred language is Python." }
+
+### Chat A recalls JavaScript
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-a", "prompt": "Which language do I prefer?" }
+
+### Chat B recalls Python, not A's information
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-b", "prompt": "Which language do I prefer?" }
+
+### Follow-up that needs the previous assistant message
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-a", "prompt": "Simplify the previous example even more." }
+
+### Clear chat A -> 204. Then repeat "Chat A recalls" (no history) and "Chat B recalls" (unaffected).
+DELETE {{api}}/tutor/conversations/chat-a
+
+### Missing ID -> 400
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "prompt": "Hello" }
+
+### Empty prompt -> 400
+POST {{api}}/tutor/chat
+Content-Type: application/json
+
+{ "conversationId": "chat-a", "prompt": "   " }
+
+### Restart the server (Ctrl+C, npm run api), then repeat "Chat B recalls": the Map history is gone.
+
+############ 03 Persistent history (MongoDB) ############
+
+### Fresh ID, first turn -> one conversation, two messages
+POST {{api}}/ai/chat
+Content-Type: application/json
+
+{ "conversationId": "persist-1", "prompt": "My preferred language is Rust." }
+
+### Second turn, same ID -> same conversation, four messages
+POST {{api}}/ai/chat
+Content-Type: application/json
+
+{ "conversationId": "persist-1", "prompt": "Which language do I prefer?" }
+
+### A different ID gets none of that history
+POST {{api}}/ai/chat
+Content-Type: application/json
+
+{ "conversationId": "persist-2", "prompt": "Which language do I prefer?" }
+
+### List conversations, latest activity first
+GET {{api}}/conversations
+
+### Ordered messages of one conversation
+GET {{api}}/conversations/persist-1/messages
+
+### Unknown conversation -> 404
+GET {{api}}/conversations/no-such-chat/messages
+
+### Restart the server, then repeat "Second turn": the stored history still informs the answer.

@@ -3,151 +3,83 @@
 Solutions to the AI Engineering L&D assignments from
 [mrinal1224/L-D-AI-Engineering-2028-A](https://github.com/mrinal1224/L-D-AI-Engineering-2028-A/tree/main/assignments).
 
-Stack: JavaScript (ES modules), Node.js 20+, Express, the Gemini SDK, LangChain, Tavily and Zod.
+Stack: JavaScript (ES modules), Node.js 20+, Express, the Gemini SDK, LangChain, Tavily, Zod, MongoDB/Mongoose and React.
 
-## Week 1
-
-| # | Assignment | Folder | Endpoint | Port | Keys needed |
-| --- | --- | --- | --- | --- | --- |
-| 01 | AI Customer Support Assistant | `week-1/01-customer-support` | `POST /support/reply` | 3001 | Gemini |
-| 02 | AI Interview Feedback System | `week-1/02-interview-evaluator` | `POST /interview/evaluate` | 3002 | Gemini |
-| 03 | AI Career Research Assistant | `week-1/03-career-research` | `POST /career/analyze` | 3003 | Gemini, Tavily |
-| 04 | AI University Helpdesk Agent | `week-1/04-university-helpdesk` | `POST /helpdesk/chat` | 3004 | Gemini |
-| 05 | AI Smart Expense Assistant | `week-1/05-expense-assistant` | `POST /expenses/chat` | 3005 | Gemini |
-| 06 | AI Shopping Advisor | `week-1/06-shopping-advisor` | `POST /shopping/chat` | 3006 | Gemini, Tavily |
+| Week | Topic | Assignments | Details |
+| --- | --- | --- | --- |
+| 1 | Gemini SDK, LangChain, Tavily, custom tools, agents | 6 Express backends | [week-1/README.md](week-1/README.md) |
+| 2 | AI inside MERN apps: preview/confirm, saved context, human approval | 3 features (API + React) | [week-2/README.md](week-2/README.md) |
+| 3 | Conversation memory: stateless → array → Map → MongoDB | 3 milestones (API + React) | [week-3/README.md](week-3/README.md) |
 
 ## Setup
 
 ```bash
-npm install
-cp .env.example .env    # then put your real keys in .env (it is git-ignored)
+npm install            # servers and tests
+npm run web:install    # React client (weeks 2 and 3)
+cp .env.example .env   # then put your real keys in .env (it is git-ignored)
 ```
 
 | Variable | Used by | Notes |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | all | Google AI Studio key |
-| `GEMINI_MODEL` | all | defaults to `gemini-3.5-flash-lite` |
-| `TAVILY_API_KEY` | 03, 06 | Tavily search key |
-| `PORT` | all | optional override of the port in the table above |
+| `GEMINI_API_KEY` | everything | Google AI Studio key |
+| `GEMINI_MODEL` | everything | defaults to `gemini-3.5-flash-lite` |
+| `TAVILY_API_KEY` | week 1: 03 and 06 | Tavily search key |
+| `MONGO_URI` | weeks 2 and 3 | optional, see MongoDB below |
+| `API_PORT` | weeks 2 and 3 | defaults to 4000 |
+| `TRACE_MODEL_INPUT` | week 3 | set to `1` to print what is sent to the model |
 
 ## Run
 
+**Week 1** — one server per assignment:
+
 ```bash
-npm run a1   # ... up to: npm run a6
-npm test     # 37 tests, no API keys needed
+npm run a1   # ... up to: npm run a6     (ports 3001-3006)
 ```
 
-Each server reads the single `.env` in the repository root and stops at startup with a clear message if a key
-is missing.
+**Weeks 2 and 3** — one API and one React client, in two terminals:
 
-## Responses (all endpoints)
-
-| Status | Body | When |
-| --- | --- | --- |
-| 200 | `{ "response": "<text>" }` | success; only the final text, never tool calls or tool output |
-| 400 | `{ "error": "<what is wrong>" }` | invalid or missing fields, or malformed JSON; the model is not called |
-| 502 | `{ "error": "AI service failed" }` | the model or search call failed, or returned no text |
-
-## Endpoints
-
-Ready-to-send examples for every acceptance scenario are in [`week-1/requests.http`](week-1/requests.http)
-(open it with the VS Code "REST Client" extension, or copy the bodies into Postman).
-
-### 01 `POST /support/reply`
-
-```json
-{ "customerName": "Rahul", "complaint": "I received a damaged product yesterday.", "tone": "professional" }
+```bash
+npm run api   # http://localhost:4000/api
+npm run web   # http://localhost:5173
 ```
 
-All three fields are required strings; `tone` is `professional`, `friendly` or `apologetic`. Uses the native
-`@google/genai` SDK with one reusable client. The four company policies are passed as context, and the complaint
-is fenced off as customer data.
+The client's sidebar has one page per UI assignment. `npm run w3:stages` runs the Week 3 memory-stage
+comparison in the terminal.
 
-### 02 `POST /interview/evaluate`
+### MongoDB
 
-```json
-{
-  "topic": "JavaScript",
-  "difficulty": "beginner",
-  "question": "What is a closure in JavaScript?",
-  "candidateAnswer": "A closure is when a function is inside another function."
-}
+Set `MONGO_URI` in `.env` to use your own MongoDB (local install or Atlas).
+
+If `MONGO_URI` is empty, `npm run api` starts a bundled development MongoDB (the `mongodb-memory-server`
+package) with its data in `.mongo-data/`, so nothing has to be installed and data still survives a server
+restart. The first run downloads the MongoDB binary once. This fallback is for local development only.
+
+## Tests
+
+```bash
+npm test   # 89 tests, no API keys and no MongoDB install needed
 ```
 
-Four required non-empty strings. Uses LangChain `llm.invoke()` (no agent). The response has six labelled lines:
-Score, Verdict, Strengths, Missing concepts, Improved answer, Follow-up.
-**Bonus:** optional `referenceAnswer` string to grade against.
-
-### 03 `POST /career/analyze`
-
-```json
-{
-  "targetRole": "Backend Developer",
-  "currentSkills": ["JavaScript", "Node.js", "Express", "MongoDB"],
-  "experienceLevel": "Fresher",
-  "location": "India"
-}
-```
-
-`currentSkills` must be an array of strings (empty is allowed). Uses `createAgent()` with Tavily Search.
-**Bonus:** optional `weeksAvailable` (whole number 1 to 52, default 4) sets the roadmap length.
-
-### 04 `POST /helpdesk/chat`
-
-```json
-{ "prompt": "What happens if my attendance is 70%?" }
-```
-
-One custom tool, `get_university_information(topic)`, with a Zod schema. The system prompt names the topics but
-contains none of the policies, so every fact has to come through the tool.
-
-### 05 `POST /expenses/chat`
-
-```json
-{ "prompt": "Where am I spending the most money and how much budget is left?" }
-```
-
-Tools: `get_total_expenses`, `get_category_expenses`, `get_expense_breakdown`, `get_budget_status` (accepts an
-optional `proposedAmount` for "can I spend another X?"). All arithmetic is JavaScript.
-**Bonus:** `add_expense`. It writes only when the request body carries `"authorizeWrite": true`; that check is
-application code, so wording in the prompt cannot bypass it. Data is in memory and resets on restart.
-
-### 06 `POST /shopping/chat`
-
-```json
-{ "prompt": "I need a laptop within 60000 with at least 16GB RAM. What should I buy from your store?" }
-```
-
-Tools: `search_product`, `filter_products` (inclusive `maxPrice`, optional `minRamGB`), `check_stock`, plus
-Tavily Search for online comparisons. **Bonus:** `calculate_bundle_price` for combined price against a budget.
+The tests replace Gemini with a scripted fake model and use a throwaway in-memory MongoDB. They check what the
+code is responsible for: validation (400), missing records (404), state conflicts (409), provider failures
+(502), database failures (500), what gets saved and when, calculations, tool schemas, and exactly which
+messages are sent to the model. They do not measure the quality of real model answers; for that, run the
+servers with real keys and use the `requests.http` file in each week's folder.
 
 ## Project layout
 
 ```
-shared/            config (.env loading), the LangChain model, Express helpers shared by all six apps
-week-1/NN-name/    index.js  = creates the model/agent once and starts the server
-                   app.js    = routes and validation (01-03, 05)
-                   prompt.js = prompts (01, 02)
-                   tools.js  = LangChain tools and the agent's system prompt (04-06)
-                   expenses.js / catalogue.js = plain JavaScript business logic (05, 06)
-tests/             node:test suites
+shared/     .env loading, the LangChain model client, Express helpers for week 1
+mern/       the week 2 + 3 API: app, database connection, the single model-calling service, error handling
+week-1/     NN-name/  one Express app per assignment
+week-2/     NN-name/  models, prompt(s), service, controller, routes for each feature
+week-3/     01-memory-tutor/ (stages, Map store, chat handler)   03-persistent-history/ (MongoDB store, history API)
+web/        React client (Vite): one page per UI assignment in web/src/pages/
+tests/      node:test suites
 ```
 
-## Tool execution logs
+## Note for Windows
 
-Every tool prints a line when it actually runs, for example:
-
-```
-[tool] get_university_information topic="fees" -> found=true
-[agent trace] get_university_information {"topic":"fees"}
-```
-
-`[tool]` lines come from inside the tool callback; `[agent trace]` lines list the calls the model requested.
-
-## What the tests cover
-
-`npm test` checks validation (400), failure handling (502), the response shape, prompt construction, all
-business logic against the assignments' reference values, each tool's Zod schema, and full agent runs in which
-the real tools execute. In those tests Gemini is replaced by a scripted fake model, so they do not measure the
-quality of real model answers or whether Gemini picks the right tool; check that by running the servers with
-real keys and sending the requests in `week-1/requests.http`.
+This folder's name contains `&`, which breaks the command shims npm creates on Windows (for example `vite`
+or `npx vite` fail with "is not recognized"). The scripts here avoid it by calling tools through `node`
+directly, so use `npm run web` rather than `npx vite`.

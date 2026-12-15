@@ -11,6 +11,10 @@
     "a4": "node week-1/04-university-helpdesk/index.js",
     "a5": "node week-1/05-expense-assistant/index.js",
     "a6": "node week-1/06-shopping-advisor/index.js",
+    "api": "node mern/index.js",
+    "web": "npm --prefix web run dev",
+    "web:install": "npm --prefix web install",
+    "w3:stages": "node week-3/01-memory-tutor/demo-stages.js",
     "test": "node --test"
   },
   "license": "ISC",
@@ -19,9 +23,14 @@
     "@langchain/core": "^1.5.2",
     "@langchain/google": "^0.2.18",
     "@langchain/tavily": "^1.2.1",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "langchain": "^1.6.10",
+    "mongoose": "^9.13.5",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.0.0"
   }
 }
